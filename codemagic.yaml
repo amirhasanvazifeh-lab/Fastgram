@@ -30,43 +30,29 @@ workflows:
               rm -f "$anydir/ic_launcher.xml" "$anydir/ic_launcher_round.xml" "$anydir/ic_launcher_turbo.xml" "$anydir/ic_launcher_turbo_round.xml"
               RES_DIR="$(dirname "$anydir")"
               mkdir -p "$RES_DIR/mipmap-xxxhdpi"
-              rm -f "$RES_DIR/mipmap-xxxhdpi/ic_launcher.webp" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_round.webp" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo.webp" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo_round.webp"
-              sips -s format png -z 192 192 "$ICON_FILE" --out "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png"
-              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_round.png"
-              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo.png"
-              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo_round.png"
             done
-            for dir in $(find . -type d -name "mipmap-hdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
-              sips -s format png -z 72 72 "$ICON_FILE" --out "$dir/ic_launcher.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
-            done
-            for dir in $(find . -type d -name "mipmap-xhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
-              sips -s format png -z 96 96 "$ICON_FILE" --out "$dir/ic_launcher.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
-            done
-            for dir in $(find . -type d -name "mipmap-xxhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
-              sips -s format png -z 144 144 "$ICON_FILE" --out "$dir/ic_launcher.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
-            done
-            for dir in $(find . -type d -name "mipmap-xxxhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
-              sips -s format png -z 192 192 "$ICON_FILE" --out "$dir/ic_launcher.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
+            for pair in hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              DENSITY="${pair%:*}"
+              SIZE="${pair#*:}"
+              for dir in $(find . -type d -name "mipmap-$DENSITY"); do
+                rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
+                sips -s format png -z $SIZE $SIZE "$ICON_FILE" --out "$dir/ic_launcher.png"
+                cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+                cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
+                cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
+              done
             done
           else
             echo "No custom icon file found, keeping default icon."
           fi
+
+      - name: Remove debug beta suffix
+        script: |
+          echo "--- before ---"
+          grep -rn "applicationIdSuffix" --include="*.gradle" --include="*.kts" --include="*.kt" . || true
+          find . \( -name "*.gradle" -o -name "*.kts" -o -name "*.kt" \) -type f -exec perl -pi -e 's/applicationIdSuffix\s*=?\s*\(?\s*["\x27]\.beta["\x27]\s*\)?//g' {} +
+          echo "--- after ---"
+          grep -rn "applicationIdSuffix" --include="*.gradle" --include="*.kts" --include="*.kt" . || true
 
       - name: Configure API Keys
         script: |
