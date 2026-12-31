@@ -107,12 +107,8 @@ workflows:
           }
           EOF
           chmod +x gradlew
-          if [ -d "TMessagesProj_App" ] && grep -q "afat" TMessagesProj_App/build.gradle*; then
-            ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --init-script disable_gms.gradle
-          elif [ -d "TMessagesProj_App" ]; then
-            ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --init-script disable_gms.gradle
-          else
-            ./gradlew assembleDebug --no-daemon --init-script disable_gms.gradle
-          fi
+          cp fastgram.jks TMessagesProj/release.keystore
+          printf '\nKEYSTORE_PASS=fastgram123\nALIAS_NAME=fastgram\nALIAS_PASS=fastgram123\n' >> local.properties
+          ./gradlew :TMessagesProj:assembleStaging --no-daemon --init-script disable_gms.gradle
     artifacts:
       - "**/*.apk"
