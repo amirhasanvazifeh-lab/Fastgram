@@ -80,11 +80,26 @@ workflows:
 
       - name: Build FastGram APK
         script: |
+          rm -f fastgram.jks
+          keytool -genkeypair -v -keystore fastgram.jks -keyalg RSA -keysize 2048 -validity 10000 -alias fastgram -storepass fastgram123 -keypass fastgram123 -dname "CN=FastGram, O=FastGram, C=IR"
           cat << 'EOF' > disable_gms.gradle
           allprojects {
               tasks.configureEach {
                   if (name.endsWith("GoogleServices") || name.contains("Crashlytics")) {
                       enabled = false
+                  }
+              }
+              afterEvaluate { project ->
+                  def android = project.extensions.findByName("android")
+                  if (android != null && android.hasProperty("signingConfigs")) {
+                      android.signingConfigs.configureEach { sc ->
+                          if (sc.storeFile == null || !sc.storeFile.exists()) {
+                              sc.storeFile = new File(project.rootDir, "fastgram.jks")
+                              sc.storePassword = "fastgram123"
+                              sc.keyAlias = "fastgram"
+                              sc.keyPassword = "fastgram123"
+                          }
+                      }
                   }
               }
           }
