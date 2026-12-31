@@ -14,7 +14,8 @@ workflows:
 
       - name: Apply FastGram Name & Icon
         script: |
-          find . -name "strings.xml" -type f -exec perl -pi -e 's/Nagram X Turbo/FastGram/g; s/Nagram X/FastGram/g' {} +
+          find . -name "strings*.xml" -type f -exec perl -pi -e 's/Nagram ?X ?Turbo(?=[^<>"]*<)/FastGram/g; s/Nagram ?X(?=[^<>"]*<)/FastGram/g' {} +
+          find . -name "AndroidManifest*.xml" -type f -exec perl -pi -e 's/android:label="Nagram[^"]*"/android:label="FastGram"/g' {} +
 
           ICON_FILE=""
           for f in fastgram_icon.png fastgram_icon.jpg fastgram_icon.jpeg; do
@@ -64,6 +65,21 @@ workflows:
           echo "API_ID=$APP_ID" >> local.properties
           echo "API_HASH=$APP_HASH" >> local.properties
 
+      - name: Remove signature check
+        script: |
+          F=TMessagesProj/jni/jni.c
+          echo "--- before ---"
+          grep -n -i -E "verifySign|check_signature" "$F" || echo "no check found in jni.c"
+          perl -0pi -e 's/if\s*\(\s*(?:verifySign|check_signature)\s*\(\s*env\s*\)\s*!=\s*JNI_(?:OK|TRUE)\s*\)\s*\{\s*return\s+[^;]+;\s*\}//g' "$F"
+          echo "--- after ---"
+          grep -n -i -E "verifySign|check_signature" "$F" || true
+          if grep -q -E "(verifySign|check_signature) *\( *env *\) *!=" "$F"; then
+            echo "Signature check was not removed"
+            exit 1
+          fi
+          echo "--- other signature checks ---"
+          grep -rn -i -E "verifySign|checkSignature|Signtures" TMessagesProj/src/main/java | head -n 40 || true
+
       - name: Build FastGram APK
         script: |
           find . -maxdepth 4 \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" -o -name "libs.versions.toml" \) -type f -exec perl -pi -e 's/(minSdk(?:Version)?\s*[=\(\s]\s*"?)(?:1[6-9]|2[0-3])\b/${1}24/g' {} +
@@ -110,5 +126,8 @@ workflows:
           cp fastgram.jks TMessagesProj/release.keystore
           printf '\nKEYSTORE_PASS=fastgram123\nALIAS_NAME=fastgram\nALIAS_PASS=fastgram123\n' >> local.properties
           ./gradlew :TMessagesProj:assembleStaging --no-daemon --init-script disable_gms.gradle
+          find . -name "NagramXTurbo*.apk" -type f | while read -r f; do
+            mv "$f" "$(dirname "$f")/$(basename "$f" | sed 's/NagramXTurbo/FastGram/')"
+          done
     artifacts:
       - "**/*.apk"
