@@ -1,0 +1,63 @@
+workflows:
+  fastgram-android:
+    name: Build FastGram APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      groups:
+        - telegram_keys
+      java: 17
+    scripts:
+      - name: Update git submodules
+        script: |
+          git submodule update --init --recursive
+
+      - name: Apply FastGram Name & Icon
+        script: |
+          find . -name "strings.xml" -type f -exec sed -i 's/Nagram X Turbo/FastGram/g; s/Nagram X/FastGram/g' {} +
+
+          ICON_FILE=""
+          for f in fastgram_icon.png fastgram_icon.jpg fastgram_icon.jpeg; do
+            if [ -f "$f" ]; then
+              ICON_FILE="$f"
+              break
+            fi
+          done
+
+          if [ -n "$ICON_FILE" ]; then
+            echo "Found icon: $ICON_FILE"
+            command -v convert >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y imagemagick)
+            find . -type d -name "mipmap-anydpi-v26" -exec rm -rf {} +
+            for dir in $(find . -type d -name "mipmap-hdpi"); do
+              convert "$ICON_FILE" -resize 72x72! "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png" || true
+            done
+            for dir in $(find . -type d -name "mipmap-xhdpi"); do
+              convert "$ICON_FILE" -resize 96x96! "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png" || true
+            done
+            for dir in $(find . -type d -name "mipmap-xxhdpi"); do
+              convert "$ICON_FILE" -resize 144x144! "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png" || true
+            done
+            for dir in $(find . -type d -name "mipmap-xxxhdpi"); do
+              convert "$ICON_FILE" -resize 192x192! "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png" || true
+            done
+          else
+            echo "No custom icon file found, keeping default icon."
+          fi
+
+      - name: Configure API Keys
+        script: |
+          echo "APP_ID=$APP_ID" >> local.properties
+          echo "APP_HASH=$APP_HASH" >> local.properties
+          echo "TELEGRAM_APP_ID=$APP_ID" >> local.properties
+          echo "TELEGRAM_APP_HASH=$APP_HASH" >> local.properties
+
+      - name: Build FastGram APK
+        script: |
+          chmod +x gradlew
+          ./gradlew assembleArm64Debug --no-daemon || ./gradlew assembleAfatDebug --no-daemon || ./gradlew assembleDebug --no-daemon
+    artifacts:
+      - "**/*.apk"
