@@ -26,7 +26,15 @@ workflows:
 
           if [ -n "$ICON_FILE" ]; then
             echo "Found icon: $ICON_FILE"
-            find . -type d -name "mipmap-anydpi-v26" -exec rm -rf {} +
+            for anydir in $(find . -type d -name "mipmap-anydpi-v26"); do
+              rm -f "$anydir/ic_launcher.xml" "$anydir/ic_launcher_round.xml" "$anydir/ic_launcher_turbo.xml" "$anydir/ic_launcher_turbo_round.xml"
+              RES_DIR="$(dirname "$anydir")"
+              mkdir -p "$RES_DIR/mipmap-xxxhdpi"
+              sips -s format png -z 192 192 "$ICON_FILE" --out "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png"
+              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_round.png"
+              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo.png"
+              cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo_round.png"
+            done
             for dir in $(find . -type d -name "mipmap-hdpi"); do
               sips -s format png -z 72 72 "$ICON_FILE" --out "$dir/ic_launcher.png"
               [ -f "$dir/ic_launcher_round.png" ] && cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png" || true
