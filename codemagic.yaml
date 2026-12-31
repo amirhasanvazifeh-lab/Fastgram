@@ -80,6 +80,7 @@ workflows:
 
       - name: Build FastGram APK
         script: |
+          find . -maxdepth 4 \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" -o -name "libs.versions.toml" \) -type f -exec perl -pi -e 's/(minSdk(?:Version)?\s*[=\(\s]\s*"?)(?:1[6-9]|2[0-3])\b/${1}24/g' {} +
           rm -f fastgram.jks
           keytool -genkeypair -v -keystore fastgram.jks -keyalg RSA -keysize 2048 -validity 10000 -alias fastgram -storepass fastgram123 -keypass fastgram123 -dname "CN=FastGram, O=FastGram, C=IR"
           cat << 'EOF' > disable_gms.gradle
@@ -92,13 +93,27 @@ workflows:
               }
               p.afterEvaluate { project ->
                   def android = project.extensions.findByName("android")
-                  if (android != null && android.hasProperty("signingConfigs")) {
-                      android.signingConfigs.configureEach { sc ->
-                          if (sc.storeFile == null || !sc.storeFile.exists()) {
-                              sc.storeFile = new File(project.rootDir, "fastgram.jks")
-                              sc.storePassword = "fastgram123"
-                              sc.keyAlias = "fastgram"
-                              sc.keyPassword = "fastgram123"
+                  if (android != null) {
+                      try {
+                          if (android.defaultConfig.minSdk != null && android.defaultConfig.minSdk < 24) {
+                              android.defaultConfig.minSdk = 24
+                          }
+                      } catch (Exception ignored) {}
+                      try {
+                          android.productFlavors.configureEach { f ->
+                              if (f.minSdk != null && f.minSdk < 24) {
+                                  f.minSdk = 24
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      if (android.hasProperty("signingConfigs")) {
+                          android.signingConfigs.configureEach { sc ->
+                              if (sc.storeFile == null || !sc.storeFile.exists()) {
+                                  sc.storeFile = new File(project.rootDir, "fastgram.jks")
+                                  sc.storePassword = "fastgram123"
+                                  sc.keyAlias = "fastgram"
+                                  sc.keyPassword = "fastgram123"
+                              }
                           }
                       }
                   }
