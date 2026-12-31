@@ -72,6 +72,80 @@ workflows:
           echo "--- other signature checks ---"
           grep -rn -i -E "verifySign|checkSignature|Signtures" TMessagesProj/src/main/java | head -n 40 || true
 
+      - name: Add Google services file
+        script: |
+          if [ ! -f TMessagesProj/google-services.json ]; then
+          cat > TMessagesProj/google-services.json << 'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "fastgram-placeholder",
+              "storage_bucket": "fastgram-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:000000000000abc0",
+                  "android_client_info": {
+                    "package_name": "nu.gpu.nagramxturbo"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              },
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:000000000000abc1",
+                  "android_client_info": {
+                    "package_name": "nu.gpu.nagramxturbo.beta"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              },
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:000000000000abc2",
+                  "android_client_info": {
+                    "package_name": "nu.gpu.nagramxturbo.staging"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+          fi
+
       - name: Build FastGram APK
         script: |
           find . -maxdepth 4 \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" -o -name "libs.versions.toml" \) -type f -exec perl -pi -e 's/(minSdk(?:Version)?\s*[=\(\s]\s*"?)(?:1[6-9]|2[0-3])\b/${1}24/g' {} +
