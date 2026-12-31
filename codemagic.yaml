@@ -56,7 +56,16 @@ workflows:
 
       - name: Build FastGram APK
         script: |
+          cat << 'EOF' > disable_gms.gradle
+          allprojects {
+              tasks.configureEach {
+                  if (name.endsWith("GoogleServices")) {
+                      enabled = false
+                  }
+              }
+          }
+          EOF
           chmod +x gradlew
-          ./gradlew assembleArm64Debug --no-daemon || ./gradlew assembleAfatDebug --no-daemon || ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --init-script disable_gms.gradle
     artifacts:
       - "**/*.apk"
