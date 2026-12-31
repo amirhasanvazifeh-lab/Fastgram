@@ -83,13 +83,14 @@ workflows:
           rm -f fastgram.jks
           keytool -genkeypair -v -keystore fastgram.jks -keyalg RSA -keysize 2048 -validity 10000 -alias fastgram -storepass fastgram123 -keypass fastgram123 -dname "CN=FastGram, O=FastGram, C=IR"
           cat << 'EOF' > disable_gms.gradle
-          allprojects {
-              tasks.configureEach {
-                  if (name.endsWith("GoogleServices") || name.contains("Crashlytics")) {
+          allprojects { p ->
+              def isHuawei = p.name.contains("Huawei")
+              p.tasks.configureEach {
+                  if (isHuawei || name.endsWith("GoogleServices") || name.contains("Crashlytics") || name.contains("AGCPlugin")) {
                       enabled = false
                   }
               }
-              afterEvaluate { project ->
+              p.afterEvaluate { project ->
                   def android = project.extensions.findByName("android")
                   if (android != null && android.hasProperty("signingConfigs")) {
                       android.signingConfigs.configureEach { sc ->
@@ -105,6 +106,12 @@ workflows:
           }
           EOF
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --init-script disable_gms.gradle
+          if [ -d "TMessagesProj_App" ] && grep -q "afat" TMessagesProj_App/build.gradle*; then
+            ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --init-script disable_gms.gradle
+          elif [ -d "TMessagesProj_App" ]; then
+            ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --init-script disable_gms.gradle
+          else
+            ./gradlew assembleDebug --no-daemon --init-script disable_gms.gradle
+          fi
     artifacts:
       - "**/*.apk"
