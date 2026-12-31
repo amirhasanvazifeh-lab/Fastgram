@@ -26,7 +26,7 @@ workflows:
 
           if [ -n "$ICON_FILE" ]; then
             echo "Found icon: $ICON_FILE"
-            for anydir in $(find . -type d -name "mipmap-anydpi-v26"); do
+            for anydir in $(find . -type d -name "mipmap-anydpi*"); do
               rm -f "$anydir/ic_launcher.xml" "$anydir/ic_launcher_round.xml" "$anydir/ic_launcher_turbo.xml" "$anydir/ic_launcher_turbo_round.xml"
               RES_DIR="$(dirname "$anydir")"
               mkdir -p "$RES_DIR/mipmap-xxxhdpi"
@@ -37,24 +37,32 @@ workflows:
               cp "$RES_DIR/mipmap-xxxhdpi/ic_launcher.png" "$RES_DIR/mipmap-xxxhdpi/ic_launcher_turbo_round.png"
             done
             for dir in $(find . -type d -name "mipmap-hdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
+              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
               sips -s format png -z 72 72 "$ICON_FILE" --out "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
             done
             for dir in $(find . -type d -name "mipmap-xhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
+              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
               sips -s format png -z 96 96 "$ICON_FILE" --out "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
             done
             for dir in $(find . -type d -name "mipmap-xxhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
+              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
               sips -s format png -z 144 144 "$ICON_FILE" --out "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
             done
             for dir in $(find . -type d -name "mipmap-xxxhdpi"); do
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
+              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_turbo.webp" "$dir/ic_launcher_turbo_round.webp"
               sips -s format png -z 192 192 "$ICON_FILE" --out "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_turbo_round.png"
             done
           else
             echo "No custom icon file found, keeping default icon."
@@ -62,6 +70,7 @@ workflows:
 
       - name: Configure API Keys
         script: |
+          echo "" >> local.properties
           echo "APP_ID=$APP_ID" >> local.properties
           echo "APP_HASH=$APP_HASH" >> local.properties
           echo "TELEGRAM_APP_ID=$APP_ID" >> local.properties
