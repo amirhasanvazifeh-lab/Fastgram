@@ -47,14 +47,6 @@ workflows:
             echo "No custom icon file found, keeping default icon."
           fi
 
-      - name: Remove debug beta suffix
-        script: |
-          echo "--- before ---"
-          grep -rn "applicationIdSuffix" --include="*.gradle" --include="*.kts" --include="*.kt" . || true
-          find . \( -name "*.gradle" -o -name "*.kts" -o -name "*.kt" \) -type f -exec perl -pi -e 's/applicationIdSuffix\s*=?\s*\(?\s*["\x27]\.beta["\x27]\s*\)?//g' {} +
-          echo "--- after ---"
-          grep -rn "applicationIdSuffix" --include="*.gradle" --include="*.kts" --include="*.kt" . || true
-
       - name: Configure API Keys
         script: |
           echo "" >> local.properties
@@ -89,7 +81,7 @@ workflows:
           allprojects { p ->
               def isHuawei = p.name.contains("Huawei")
               p.tasks.configureEach {
-                  if (isHuawei || name.endsWith("GoogleServices") || name.contains("Crashlytics") || name.contains("AGCPlugin")) {
+                  if (isHuawei || name.startsWith("uploadCrashlytics") || name.contains("AGCPlugin")) {
                       enabled = false
                   }
               }
